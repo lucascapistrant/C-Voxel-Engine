@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/lucascapistrant/Programs/C-test/hello'
+relocations:     []
+...

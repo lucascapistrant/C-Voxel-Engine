@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/Users/lucascapistrant/Programs/C-test/build",
+  "command": "/usr/bin/cc  -I/opt/homebrew/include -g -std=gnu11 -arch arm64 -o CMakeFiles/MyGame.dir/main.c.o -c /Users/lucascapistrant/Programs/C-test/main.c",
+  "file": "/Users/lucascapistrant/Programs/C-test/main.c",
+  "output": "CMakeFiles/MyGame.dir/main.c.o"
+}
+]
