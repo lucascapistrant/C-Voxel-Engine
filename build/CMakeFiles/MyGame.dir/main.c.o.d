@@ -48,4 +48,5 @@ CMakeFiles/MyGame.dir/main.c.o: \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg_va_arg.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg___va_copy.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg_va_copy.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdbool.h
+  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdbool.h \
+  /Users/lucascapistrant/Programs/C-test/chunk.h

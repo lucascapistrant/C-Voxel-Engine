@@ -1,1 +1,1 @@
-/usr/bin/cc -g -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/MyGame.dir/main.c.o -o MyGame  /opt/homebrew/lib/libraylib.dylib
+/usr/bin/cc -g -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/MyGame.dir/main.c.o CMakeFiles/MyGame.dir/chunk.c.o -o MyGame  /opt/homebrew/lib/libraylib.dylib

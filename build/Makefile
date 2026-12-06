@@ -137,6 +137,30 @@ test_prep/all: cmake_check_build_system
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_prep/all
 .PHONY : test_prep/all
 
+chunk.o: chunk.c.o
+.PHONY : chunk.o
+
+# target to build an object file
+chunk.c.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/chunk.c.o
+.PHONY : chunk.c.o
+
+chunk.i: chunk.c.i
+.PHONY : chunk.i
+
+# target to preprocess a source file
+chunk.c.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/chunk.c.i
+.PHONY : chunk.c.i
+
+chunk.s: chunk.c.s
+.PHONY : chunk.s
+
+# target to generate assembly for a file
+chunk.c.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/chunk.c.s
+.PHONY : chunk.c.s
+
 main.o: main.c.o
 .PHONY : main.o
 
@@ -170,6 +194,9 @@ help:
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
 	@echo "... MyGame"
+	@echo "... chunk.o"
+	@echo "... chunk.i"
+	@echo "... chunk.s"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"

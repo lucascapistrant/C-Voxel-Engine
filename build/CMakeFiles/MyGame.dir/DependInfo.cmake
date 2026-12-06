@@ -8,6 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "/Users/lucascapistrant/Programs/C-test/chunk.c" "CMakeFiles/MyGame.dir/chunk.c.o" "gcc" "CMakeFiles/MyGame.dir/chunk.c.o.d"
   "/Users/lucascapistrant/Programs/C-test/main.c" "CMakeFiles/MyGame.dir/main.c.o" "gcc" "CMakeFiles/MyGame.dir/main.c.o.d"
   )
 

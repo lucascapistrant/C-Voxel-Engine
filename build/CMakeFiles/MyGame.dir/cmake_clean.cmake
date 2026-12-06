@@ -1,4 +1,6 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/MyGame.dir/chunk.c.o"
+  "CMakeFiles/MyGame.dir/chunk.c.o.d"
   "CMakeFiles/MyGame.dir/main.c.o"
   "CMakeFiles/MyGame.dir/main.c.o.d"
   "MyGame"
