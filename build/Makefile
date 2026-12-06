@@ -185,6 +185,30 @@ main.c.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/main.c.s
 .PHONY : main.c.s
 
+world.o: world.c.o
+.PHONY : world.o
+
+# target to build an object file
+world.c.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/world.c.o
+.PHONY : world.c.o
+
+world.i: world.c.i
+.PHONY : world.i
+
+# target to preprocess a source file
+world.c.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/world.c.i
+.PHONY : world.c.i
+
+world.s: world.c.s
+.PHONY : world.s
+
+# target to generate assembly for a file
+world.c.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/world.c.s
+.PHONY : world.c.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -200,6 +224,9 @@ help:
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"
+	@echo "... world.o"
+	@echo "... world.i"
+	@echo "... world.s"
 .PHONY : help
 
 

@@ -20,9 +20,8 @@ static bool AddFace(Mesh *mesh, Vector3 vertices[6], Vector3 normal) {
     return true;
 }
 
-bool ChunkInit(Chunk *chunk, int chunkX, int chunkY, int chunkZ, Color color) {
+bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ, Color color) {
     chunk->chunkX = chunkX;
-    chunk->chunkY = chunkY;
     chunk->chunkZ = chunkZ;
     chunk->color = color;
 
@@ -163,7 +162,7 @@ void BuildChunkMesh(Chunk *chunk) {
 void ChunkDraw(Chunk *chunk) {
     Vector3 position = {
         chunk->chunkX * CHUNK_SIZE,
-        chunk->chunkY * CHUNK_SIZE,
+        0,
         chunk->chunkZ * CHUNK_SIZE
     };
     DrawModel(chunk->model, position, 1.0f, chunk->color);

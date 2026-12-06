@@ -19,7 +19,7 @@ typedef struct {
     bool meshDirty;
 } Chunk;
 
-bool ChunkInit(Chunk *chunk, int chunkX, int chunkY, int chunkZ, Color color);
+bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ, Color color);
 void BuildChunkMesh(Chunk *chunk);
 void ChunkDraw(Chunk *chunk);
 void ChunkUnload(Chunk *chunk);

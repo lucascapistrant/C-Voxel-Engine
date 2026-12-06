@@ -49,4 +49,7 @@ CMakeFiles/MyGame.dir/main.c.o: \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg___va_copy.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg_va_copy.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdbool.h \
+  /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/math.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/float.h \
+  /Users/lucascapistrant/Programs/C-test/world.h \
   /Users/lucascapistrant/Programs/C-test/chunk.h

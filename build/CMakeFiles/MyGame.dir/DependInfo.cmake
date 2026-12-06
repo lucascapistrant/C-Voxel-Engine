@@ -10,6 +10,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/Users/lucascapistrant/Programs/C-test/chunk.c" "CMakeFiles/MyGame.dir/chunk.c.o" "gcc" "CMakeFiles/MyGame.dir/chunk.c.o.d"
   "/Users/lucascapistrant/Programs/C-test/main.c" "CMakeFiles/MyGame.dir/main.c.o" "gcc" "CMakeFiles/MyGame.dir/main.c.o.d"
+  "/Users/lucascapistrant/Programs/C-test/world.c" "CMakeFiles/MyGame.dir/world.c.o" "gcc" "CMakeFiles/MyGame.dir/world.c.o.d"
   )
 
 # Targets to which this target links which contain Fortran sources.

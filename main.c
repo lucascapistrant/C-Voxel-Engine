@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "raylib.h"
-#include "chunk.h"
+#include <math.h>
+#include "world.h"
 
 
 int main(void) {
@@ -15,32 +16,25 @@ int main(void) {
         .projection = CAMERA_PERSPECTIVE,
     };
 
-    Chunk chunk1;
-    Chunk chunk2;
-
-    ChunkInit(&chunk1, 0, 0, 0, RED);
-    ChunkInit(&chunk2, 1, 0, 0, BLUE);
-
-    BuildChunkMesh(&chunk1);
-    BuildChunkMesh(&chunk2);
+    World world;
 
     while (!WindowShouldClose()) {
         UpdateCamera(&camera, CAMERA_FREE);
+
+        WorldUpdate(&world, camera.position);
 
         BeginDrawing();
         ClearBackground(RAYWHITE);
         BeginMode3D(camera);
 
-        ChunkDraw(&chunk1);
-        ChunkDraw(&chunk2);
+        WorldDraw(&world);
 
         EndMode3D();
         DrawFPS(10, 10);
         EndDrawing();
     }
 
-    ChunkUnload(&chunk1);
-    ChunkUnload(&chunk2);
+    WorldUnload(&world);
     CloseWindow();
     return 0;
 }
