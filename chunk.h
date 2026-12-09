@@ -10,7 +10,6 @@
 typedef struct {
     int chunkX;
     int chunkZ;
-    Color color;
 
     int blocks[CHUNK_SIZE][CHUNK_SIZE][CHUNK_SIZE];
     Mesh mesh;
@@ -18,7 +17,7 @@ typedef struct {
     bool meshDirty;
 } Chunk;
 
-bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ, Color color);
+bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ);
 void BuildChunkMesh(Chunk *chunk);
 void ChunkDraw(Chunk *chunk);
 void ChunkUnload(Chunk *chunk);

@@ -53,7 +53,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
                 for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
                     for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
                         if (!world->chunkLoaded[i][j]) {
-                            if (!ChunkInit(&world->chunks[i][j], x, z, RED)) {
+                            if (!ChunkInit(&world->chunks[i][j], x, z)) {
                                 fprintf(stderr, "Failed to initialize chunk (%d, %d)\n", x, z);
                                 return false;
                             }

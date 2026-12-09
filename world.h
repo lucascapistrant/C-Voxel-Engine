@@ -4,7 +4,7 @@
 #include "raylib.h"
 #include "chunk.h"
 
-#define RENDER_DISTANCE 12
+#define RENDER_DISTANCE 4
 #define LOADED_CHUNK_COUNT (RENDER_DISTANCE * 2 + 1)
 
 typedef struct {
