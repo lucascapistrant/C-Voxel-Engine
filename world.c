@@ -12,50 +12,61 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
     int cameraChunkX = (int)floorf(cameraPosition.x / CHUNK_SIZE);
     int cameraChunkZ = (int)floorf(cameraPosition.z / CHUNK_SIZE);
 
-    // This simple version rebuilds the whole loaded square when its center changes.
-    if (!world->hasCenter ||
-        cameraChunkX != world->centerChunkX ||
-        cameraChunkZ != world->centerChunkZ
-    ) {
+    int minX = cameraChunkX - RENDER_DISTANCE;
+    int maxX = cameraChunkX + RENDER_DISTANCE;
+    int minZ = cameraChunkZ - RENDER_DISTANCE;
+    int maxZ = cameraChunkZ + RENDER_DISTANCE;
+    
+    // loop through loadedChunks, if vector not in range, unload chunk
+    for (int x = 0; x < LOADED_CHUNK_COUNT; x++) {
+        for (int z = 0; z < LOADED_CHUNK_COUNT; z++) {
+            if (!world->chunkLoaded[x][z]) continue;
 
-        for (int x = 0; x < LOADED_CHUNK_COUNT; x++) {
-            for (int z = 0; z < LOADED_CHUNK_COUNT; z++) {
-                if (world->loadedChunks[x][z]) {
-                    ChunkUnload(&world->chunks[x][z]);
-                    world->loadedChunks[x][z] = false;
-                }
+            int chunkX = world->chunks[x][z].chunkX;
+            int chunkZ = world->chunks[x][z].chunkZ;
+            if (chunkX < minX || chunkX > maxX || chunkZ < minZ || chunkZ > maxZ) {
+                ChunkUnload(&world->chunks[x][z]);
+                world->loadedChunks[x][z] = (Vector2){0};
+                world->chunkLoaded[x][z] = false;
             }
         }
-
-        world->centerChunkX = cameraChunkX;
-        world->centerChunkZ = cameraChunkZ;
-        world->hasCenter = true;
     }
 
-    for (int offsetX = -RENDER_DISTANCE;
-         offsetX <= RENDER_DISTANCE;
-         offsetX++) {
-        for (int offsetZ = -RENDER_DISTANCE;
-             offsetZ <= RENDER_DISTANCE;
-             offsetZ++) {
-
-            int slotX = offsetX + RENDER_DISTANCE;
-            int slotZ = offsetZ + RENDER_DISTANCE;
-
-            if (world->loadedChunks[slotX][slotZ]) continue;
-
-            int chunkX = cameraChunkX + offsetX;
-            int chunkZ = cameraChunkZ + offsetZ;
-            bool differentParity = (chunkX % 2 == 0) != (chunkZ % 2 == 0);
-            Color chunkColor = differentParity ? BLUE : RED;
-
-            if (!ChunkInit(&world->chunks[slotX][slotZ], chunkX, chunkZ, chunkColor)) {
-                fprintf(stderr, "Failed to initialize chunk (%d, %d)\n", chunkX, chunkZ);
-                return false;
+    // loop through range, if vector not in loadedChunks, load chunk
+    for (int x = minX; x <= maxX; x++) {
+        for (int z = minZ; z <= maxZ; z++) {
+            bool found = false;
+            for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
+                for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
+                    if (world->chunkLoaded[i][j] &&
+                        world->loadedChunks[i][j].x == x &&
+                        world->loadedChunks[i][j].y == z) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
             }
-
-            world->loadedChunks[slotX][slotZ] = true;
-            BuildChunkMesh(&world->chunks[slotX][slotZ]);
+            if (!found) {
+                // find an empty slot in loadedChunks
+                bool loaded = false;
+                for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
+                    for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
+                        if (!world->chunkLoaded[i][j]) {
+                            if (!ChunkInit(&world->chunks[i][j], x, z, RED)) {
+                                fprintf(stderr, "Failed to initialize chunk (%d, %d)\n", x, z);
+                                return false;
+                            }
+                            world->loadedChunks[i][j] = (Vector2){x, z};
+                            world->chunkLoaded[i][j] = true;
+                            BuildChunkMesh(&world->chunks[i][j]);
+                            loaded = true;
+                            break;
+                        }
+                    }
+                    if (loaded) break;
+                }
+            }
         }
     }
 
@@ -65,7 +76,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
 void WorldDraw(const World *world) {
     for (int x = 0; x < LOADED_CHUNK_COUNT; x++) {
         for (int z = 0; z < LOADED_CHUNK_COUNT; z++) {
-            if (world->loadedChunks[x][z]) {
+            if (world->chunkLoaded[x][z]) {
                 ChunkDraw((Chunk *)&world->chunks[x][z]);
             }
         }
@@ -75,9 +86,10 @@ void WorldDraw(const World *world) {
 void WorldUnload(World *world) {
     for (int x = 0; x < LOADED_CHUNK_COUNT; x++) {
         for (int z = 0; z < LOADED_CHUNK_COUNT; z++) {
-            if (world->loadedChunks[x][z]) {
+            if (world->chunkLoaded[x][z]) {
                 ChunkUnload(&world->chunks[x][z]);
-                world->loadedChunks[x][z] = false;
+                world->loadedChunks[x][z] = (Vector2){0, 0};
+                world->chunkLoaded[x][z] = false;
             }
         }
     }

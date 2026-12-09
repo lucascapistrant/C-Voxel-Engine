@@ -17,11 +17,19 @@ int main(void) {
     };
 
     World world;
+    if (!WorldInit(&world)) {
+        fprintf(stderr, "Failed to initialize world\n");
+        CloseWindow();
+        return 1;
+    }
 
     while (!WindowShouldClose()) {
         UpdateCamera(&camera, CAMERA_FREE);
 
-        WorldUpdate(&world, camera.position);
+        if (!WorldUpdate(&world, camera.position)) {
+            fprintf(stderr, "Failed to update world\n");
+            break;
+        }
 
         BeginDrawing();
         ClearBackground(RAYWHITE);
