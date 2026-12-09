@@ -9,7 +9,6 @@
 
 typedef struct {
     int chunkX;
-    int chunkY;
     int chunkZ;
     Color color;
 
