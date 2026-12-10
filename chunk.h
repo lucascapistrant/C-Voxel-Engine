@@ -5,7 +5,6 @@
 #include <stdbool.h>
 
 #define CHUNK_SIZE 16
-#define MAX_VERTICES (CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE * 6 * 6) // 6 faces, 6 vertices per face
 
 typedef struct {
     int chunkX;
@@ -14,11 +13,12 @@ typedef struct {
     int blocks[CHUNK_SIZE][CHUNK_SIZE][CHUNK_SIZE];
     Mesh mesh;
     Model model;
+    int meshVertexCapacity;
     bool meshDirty;
 } Chunk;
 
 bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ);
-void BuildChunkMesh(Chunk *chunk);
+bool BuildChunkMesh(Chunk *chunk);
 void ChunkDraw(Chunk *chunk);
 void ChunkUnload(Chunk *chunk);
 

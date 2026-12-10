@@ -1,6 +1,6 @@
+#include <stdlib.h>
 #include <stdio.h>
 #include "raylib.h"
-#include <math.h>
 #include "world.h"
 
 
@@ -16,9 +16,16 @@ int main(void) {
         .projection = CAMERA_PERSPECTIVE,
     };
 
-    World world;
-    if (!WorldInit(&world)) {
+    World *world = malloc(sizeof *world);
+    if (world == NULL) {
+        fprintf(stderr, "Failed to allocate memory for world\n");
+        CloseWindow();
+        return 1;
+    }
+
+    if (!WorldInit(world)) {
         fprintf(stderr, "Failed to initialize world\n");
+        free(world);
         CloseWindow();
         return 1;
     }
@@ -26,7 +33,7 @@ int main(void) {
     while (!WindowShouldClose()) {
         UpdateCamera(&camera, CAMERA_FREE);
 
-        if (!WorldUpdate(&world, camera.position)) {
+        if (!WorldUpdate(world, camera.position)) {
             fprintf(stderr, "Failed to update world\n");
             break;
         }
@@ -35,14 +42,15 @@ int main(void) {
         ClearBackground(RAYWHITE);
         BeginMode3D(camera);
 
-        WorldDraw(&world);
+        WorldDraw(world);
 
         EndMode3D();
         DrawFPS(10, 10);
         EndDrawing();
     }
 
-    WorldUnload(&world);
+    WorldUnload(world);
+    free(world);
     CloseWindow();
     return 0;
 }

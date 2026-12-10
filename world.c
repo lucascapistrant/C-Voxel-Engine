@@ -1,10 +1,11 @@
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 #include "raylib.h"
 #include "world.h"
 
 bool WorldInit(World *world) {
-    *world = (World){0};
+    memset(world, 0, sizeof(World));
     return true;
 }
 
@@ -59,7 +60,13 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
                             }
                             world->loadedChunks[i][j] = (Vector2){x, z};
                             world->chunkLoaded[i][j] = true;
-                            BuildChunkMesh(&world->chunks[i][j]);
+                            if (!BuildChunkMesh(&world->chunks[i][j])) {
+                                fprintf(stderr, "Failed to build chunk mesh (%d, %d)\n", x, z);
+                                ChunkUnload(&world->chunks[i][j]);
+                                world->loadedChunks[i][j] = (Vector2){0};
+                                world->chunkLoaded[i][j] = false;
+                                return false;
+                            }
                             loaded = true;
                             break;
                         }
