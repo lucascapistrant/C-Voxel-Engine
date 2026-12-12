@@ -3,6 +3,16 @@
 #include <string.h>
 #include "raylib.h"
 #include "chunk.h"
+#include "world.h"
+
+typedef enum {
+    FACE_TOP,
+    FACE_BOTTOM,
+    FACE_LEFT,
+    FACE_RIGHT,
+    FACE_FRONT,
+    FACE_BACK
+} FaceDirection;
 
 static int CountExposedFaces(const Chunk *chunk) {
     int faceCount = 0;
@@ -25,8 +35,7 @@ static int CountExposedFaces(const Chunk *chunk) {
     return faceCount;
 }
 
-static bool AddFace(Mesh *mesh, int vertexCapacity, const Vector3 vertices[4],
-                    Vector3 normal, Color faceColor) {
+static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices[4], Vector3 normal, Color faceColor) {
     if (mesh->vertexCount + 4 > vertexCapacity) return false;
 
     int baseVertex = mesh->vertexCount;
@@ -59,13 +68,85 @@ static bool AddFace(Mesh *mesh, int vertexCapacity, const Vector3 vertices[4],
     return true;
 }
 
+static bool GenerateFace(Chunk *chunk, int x, int y, int z, FaceDirection face, Color faceColor) {
+    Vector3 vertices[4];
+    Vector3 normal;
+    switch (face) {
+        case FACE_TOP:
+            normal = (Vector3){0, 1, 0};
+            vertices[0] = (Vector3){x - 0.5f, y + 0.5f, z - 0.5f};
+            vertices[1] = (Vector3){x - 0.5f, y + 0.5f, z + 0.5f};
+            vertices[2] = (Vector3){x + 0.5f, y + 0.5f, z + 0.5f};
+            vertices[3] = (Vector3){x + 0.5f, y + 0.5f, z - 0.5f};
+            break;
+        case FACE_BOTTOM:
+            normal = (Vector3){0, -1, 0};
+            vertices[0] = (Vector3){x - 0.5f, y - 0.5f, z - 0.5f};
+            vertices[1] = (Vector3){x + 0.5f, y - 0.5f, z - 0.5f};
+            vertices[2] = (Vector3){x + 0.5f, y - 0.5f, z + 0.5f};
+            vertices[3] = (Vector3){x - 0.5f, y - 0.5f, z + 0.5f};
+            break;
+        case FACE_LEFT:
+            normal = (Vector3){-1, 0, 0};
+            vertices[0] = (Vector3){x - 0.5f, y - 0.5f, z - 0.5f};
+            vertices[1] = (Vector3){x - 0.5f, y - 0.5f, z + 0.5f};
+            vertices[2] = (Vector3){x - 0.5f, y + 0.5f, z + 0.5f};
+            vertices[3] = (Vector3){x - 0.5f, y + 0.5f, z - 0.5f};
+            break;
+        case FACE_RIGHT:
+            normal = (Vector3){1, 0, 0};
+            vertices[0] = (Vector3){x + 0.5f, y - 0.5f, z - 0.5f};
+            vertices[1] = (Vector3){x + 0.5f, y + 0.5f, z - 0.5f};
+            vertices[2] = (Vector3){x + 0.5f, y + 0.5f, z + 0.5f};
+            vertices[3] = (Vector3){x + 0.5f, y - 0.5f, z + 0.5f};
+            break;
+        case FACE_FRONT:
+            normal = (Vector3){0, 0, -1};
+            vertices[0] = (Vector3){x - 0.5f, y - 0.5f, z - 0.5f};
+            vertices[1] = (Vector3){x - 0.5f, y + 0.5f, z - 0.5f};
+            vertices[2] = (Vector3){x + 0.5f, y + 0.5f, z - 0.5f};
+            vertices[3] = (Vector3){x + 0.5f, y - 0.5f, z - 0.5f};
+            break;
+        case FACE_BACK:
+            normal = (Vector3){0, 0, 1};
+            vertices[0] = (Vector3){x - 0.5f, y - 0.5f, z + 0.5f};
+            vertices[1] = (Vector3){x + 0.5f, y - 0.5f, z + 0.5f};
+            vertices[2] = (Vector3){x + 0.5f, y + 0.5f, z + 0.5f};
+            vertices[3] = (Vector3){x - 0.5f, y + 0.5f, z + 0.5f};
+            break;
+    }
+    return AddFaceToMesh(&chunk->mesh, chunk->meshVertexCapacity, vertices, normal, faceColor);
+}
+
+static Chunk *FindLoadedChunk(World *world, int chunkX, int chunkZ) {
+    for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
+        for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
+            if(world->chunkLoaded[i][j] &&
+                world->chunks[i][j].chunkX == chunkX &&
+                world->chunks[i][j].chunkZ == chunkZ
+            ) {
+                return &world->chunks[i][j];
+            }
+        }
+    }
+    return NULL;
+}
+
 bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
     chunk->chunkX = chunkX;
     chunk->chunkZ = chunkZ;
 
     memset(chunk->blocks, 0, sizeof(chunk->blocks));
-    chunk->blocks[0][0][0] = 1;
-    chunk->blocks[CHUNK_SIZE - 1][CHUNK_SIZE - 1][CHUNK_SIZE - 1] = 1;
+    // generate a floor at y=1, with a one block drop at the center
+    for (int x = 0; x < CHUNK_SIZE; x++) {
+        for (int z = 0; z < CHUNK_SIZE; z++) {
+            if (x == CHUNK_SIZE / 2 && z == CHUNK_SIZE / 2) {
+                chunk->blocks[x][0][z] = 1; // drop
+            } else {
+                chunk->blocks[x][1][z] = 1; // floor
+            }
+        }
+    }
 
     chunk->mesh = (Mesh){0};
     chunk->model = (Model){0};
@@ -111,7 +192,11 @@ bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
     return true;
 }
 
-bool BuildChunkMesh(Chunk *chunk) {
+bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
+    Chunk *chunk = &world->chunks[chunkIndexI][chunkIndexJ];
+    int chunkX = chunk->chunkX;
+    int chunkZ = chunk->chunkZ;
+
     chunk->mesh.vertexCount = 0;
     chunk->mesh.triangleCount = 0;
 
@@ -121,84 +206,68 @@ bool BuildChunkMesh(Chunk *chunk) {
                 if(chunk->blocks[x][y][z] == 1) {
                     // check top face
                     if((y+1) >= CHUNK_SIZE || chunk->blocks[x][y+1][z] == 0) {
-                        Vector3 vertices[4] = {
-                            { x - 0.5f, y + 0.5f, z - 0.5f }, // v0
-                            { x - 0.5f, y + 0.5f, z + 0.5f }, // v1
-                            { x + 0.5f, y + 0.5f, z + 0.5f }, // v2
-                            { x + 0.5f, y + 0.5f, z - 0.5f }  // v3
-                        };
-                        if (!AddFace(&chunk->mesh, chunk->meshVertexCapacity, vertices,
-                                     (Vector3){ 0, 1, 0 }, (Color){ 255, 0, 0, 255 })) return false;
+                        if(!GenerateFace(chunk, x, y, z, FACE_TOP, (Color){ 255, 0, 0, 255 })) return false;
                     }
                     
                     // check bottom face
                     if((y-1) < 0 || chunk->blocks[x][y-1][z] == 0) {
-                        Vector3 vertices[4] = {
-                            { x - 0.5f, y - 0.5f, z - 0.5f }, // v0
-                            { x + 0.5f, y - 0.5f, z - 0.5f }, // v1
-                            { x + 0.5f, y - 0.5f, z + 0.5f }, // v2
-                            { x - 0.5f, y - 0.5f, z + 0.5f }  // v3
-                        };
-
-                        if (!AddFace(&chunk->mesh, chunk->meshVertexCapacity, vertices,
-                                     (Vector3){ 0, -1, 0 }, (Color){ 0, 255, 0, 255 })) return false;
-
+                        if(!GenerateFace(chunk, x, y, z, FACE_BOTTOM, (Color){ 0, 255, 0, 255 })) return false;
                     }
 
                     // check left face
-                    if((x-1) < 0 || chunk->blocks[x-1][y][z] == 0) {
-                        Vector3 vertices[4] = {
-                            { x - 0.5f, y - 0.5f, z - 0.5f }, // v0
-                            { x - 0.5f, y - 0.5f, z + 0.5f }, // v1
-                            { x - 0.5f, y + 0.5f, z + 0.5f }, // v2
-                            { x - 0.5f, y + 0.5f, z - 0.5f }  // v3
-                        };
-
-                        if (!AddFace(&chunk->mesh, chunk->meshVertexCapacity, vertices,
-                                     (Vector3){ -1, 0, 0 }, (Color){ 0, 0, 255, 255 })) return false;
-
+                    if((x-1) < 0) {
+                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX - 1, chunkZ);
+                        if(!nearbyChunk) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 0, 0, 255, 255 })) return false;
+                        }
+                        else if(nearbyChunk->blocks[CHUNK_SIZE - 1][y][z] == 0) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 0, 0, 255, 255 })) return false;
+                        }
+                    }
+                    else if(chunk->blocks[x-1][y][z] == 0) {
+                        if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 0, 0, 255, 255 })) return false;
                     }
 
                     // check right face
-                    if((x+1) >= CHUNK_SIZE || chunk->blocks[x+1][y][z] == 0) {
-                        Vector3 vertices[4] = {
-                            { x + 0.5f, y - 0.5f, z - 0.5f }, // v0
-                            { x + 0.5f, y + 0.5f, z - 0.5f }, // v1
-                            { x + 0.5f, y + 0.5f, z + 0.5f }, // v2
-                            { x + 0.5f, y - 0.5f, z + 0.5f }  // v3
-                        };
-
-                        if (!AddFace(&chunk->mesh, chunk->meshVertexCapacity, vertices,
-                                     (Vector3){ 1, 0, 0 }, (Color){ 255, 255, 0, 255 })) return false;
-
+                    if((x+1) >= CHUNK_SIZE) {
+                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX + 1, chunkZ);
+                        if(!nearbyChunk) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 255, 255, 0, 255 })) return false;
+                        }
+                        else if(nearbyChunk->blocks[0][y][z] == 0) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 255, 255, 0, 255 })) return false;
+                        }
+                    }
+                    else if(chunk->blocks[x+1][y][z] == 0) {
+                        if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 255, 255, 0, 255 })) return false;
                     }
 
                     // check front face
-                    if((z-1) < 0 || chunk->blocks[x][y][z-1] == 0) {
-                        Vector3 vertices[4] = {
-                            { x - 0.5f, y - 0.5f, z - 0.5f }, // v0
-                            { x - 0.5f, y + 0.5f, z - 0.5f }, // v1
-                            { x + 0.5f, y + 0.5f, z - 0.5f }, // v2
-                            { x + 0.5f, y - 0.5f, z - 0.5f }  // v3
-                        };
-
-                        if (!AddFace(&chunk->mesh, chunk->meshVertexCapacity, vertices,
-                                     (Vector3){ 0, 0, -1 }, (Color){ 255, 0, 255, 255 })) return false;
-
+                    if((z-1) < 0) {
+                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX, chunkZ - 1);
+                        if(!nearbyChunk) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 255, 0, 255, 255 })) return false;
+                        }
+                        else if(nearbyChunk->blocks[x][y][CHUNK_SIZE - 1] == 0) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 255, 0, 255, 255 })) return false;
+                        }
+                    }
+                    else if(chunk->blocks[x][y][z-1] == 0) {
+                        if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 255, 0, 255, 255 })) return false;
                     }
 
                     // check back face
-                    if((z+1) >= CHUNK_SIZE || chunk->blocks[x][y][z+1] == 0) {
-                        Vector3 vertices[4] = {
-                            { x - 0.5f, y - 0.5f, z + 0.5f }, // v0
-                            { x + 0.5f, y - 0.5f, z + 0.5f }, // v1
-                            { x + 0.5f, y + 0.5f, z + 0.5f }, // v2
-                            { x - 0.5f, y + 0.5f, z + 0.5f }  // v3
-                        };
-
-                        if (!AddFace(&chunk->mesh, chunk->meshVertexCapacity, vertices,
-                                     (Vector3){ 0, 0, 1 }, (Color){ 0, 255, 255, 255 })) return false;
-
+                    if((z+1) >= CHUNK_SIZE) {
+                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX, chunkZ + 1);
+                        if(!nearbyChunk) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 0, 255, 255, 255 })) return false;
+                        }
+                        else if(nearbyChunk->blocks[x][y][0] == 0) {
+                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 0, 255, 255, 255 })) return false;
+                        }
+                    }
+                    else if(chunk->blocks[x][y][z+1] == 0) {
+                        if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 0, 255, 255, 255 })) return false;
                     }
                 }
             }

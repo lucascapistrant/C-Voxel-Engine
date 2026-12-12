@@ -7,7 +7,7 @@
 #define RENDER_DISTANCE 12
 #define LOADED_CHUNK_COUNT (RENDER_DISTANCE * 2 + 1)
 
-typedef struct {
+struct World {
     Chunk chunks[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
     Vector2 loadedChunks[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
     bool chunkLoaded[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
@@ -16,7 +16,7 @@ typedef struct {
     int centerChunkX;
     int centerChunkZ;
     bool hasCenter;
-} World;
+};
 
 bool WorldInit(World *world);
 bool WorldUpdate(World *world, Vector3 cameraPosition);

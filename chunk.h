@@ -4,6 +4,8 @@
 #include "raylib.h"
 #include <stdbool.h>
 
+typedef struct World World;
+
 #define CHUNK_SIZE 16
 
 typedef struct {
@@ -18,7 +20,7 @@ typedef struct {
 } Chunk;
 
 bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ);
-bool BuildChunkMesh(Chunk *chunk);
+bool BuildChunkMesh(World *world, int chunkCoordX, int chunkCoordZ);
 void ChunkDraw(Chunk *chunk);
 void ChunkUnload(Chunk *chunk);
 

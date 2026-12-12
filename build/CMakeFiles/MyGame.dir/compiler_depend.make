@@ -64,6 +64,7 @@ CMakeFiles/MyGame.dir/chunk.c.o: /Users/lucascapistrant/Programs/C-test/chunk.c 
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdarg.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdbool.h \
   /Users/lucascapistrant/Programs/C-test/chunk.h \
+  /Users/lucascapistrant/Programs/C-test/world.h \
   /opt/homebrew/include/raylib.h
 
 CMakeFiles/MyGame.dir/main.c.o: /Users/lucascapistrant/Programs/C-test/main.c \
@@ -232,8 +233,6 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/math.h:
 
-/Users/lucascapistrant/Programs/C-test/world.h:
-
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/wait.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/signal.h:
@@ -251,6 +250,8 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_pid_t.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_mode_t.h:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_id_t.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/arm/limits.h:
 
@@ -324,9 +325,11 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/_abort.h:
 
+/Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg_va_arg.h:
+
 /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg___va_copy.h:
 
-/Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg_va_arg.h:
+/Users/lucascapistrant/Programs/C-test/world.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/arm/types.h:
 
@@ -429,8 +432,6 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/malloc/_malloc.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/Availability.h:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_id_t.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_pthread/_pthread_attr_t.h:
 

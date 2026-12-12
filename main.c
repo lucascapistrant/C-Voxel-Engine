@@ -6,6 +6,7 @@
 
 int main(void) {
     InitWindow(1280, 720, "hello 3d");
+    DisableCursor();
     SetTargetFPS(60);
 
     Camera3D camera = {

@@ -13,6 +13,8 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
     int cameraChunkX = (int)floorf(cameraPosition.x / CHUNK_SIZE);
     int cameraChunkZ = (int)floorf(cameraPosition.z / CHUNK_SIZE);
 
+    bool needsBuild[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
+
     int minX = cameraChunkX - RENDER_DISTANCE;
     int maxX = cameraChunkX + RENDER_DISTANCE;
     int minZ = cameraChunkZ - RENDER_DISTANCE;
@@ -37,6 +39,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
     for (int x = minX; x <= maxX; x++) {
         for (int z = minZ; z <= maxZ; z++) {
             bool found = false;
+            // loops to find vector
             for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
                 for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
                     if (world->chunkLoaded[i][j] &&
@@ -48,30 +51,39 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
                 }
                 if (found) break;
             }
-            if (!found) {
+            if (!found) { // if vector was not in world
                 // find an empty slot in loadedChunks
                 bool loaded = false;
                 for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
                     for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
                         if (!world->chunkLoaded[i][j]) {
-                            if (!ChunkInit(&world->chunks[i][j], x, z)) {
+                            if (!ChunkInit(&world->chunks[i][j], x, z)) { // initialize chunk
                                 fprintf(stderr, "Failed to initialize chunk (%d, %d)\n", x, z);
                                 return false;
                             }
                             world->loadedChunks[i][j] = (Vector2){x, z};
                             world->chunkLoaded[i][j] = true;
-                            if (!BuildChunkMesh(&world->chunks[i][j])) {
-                                fprintf(stderr, "Failed to build chunk mesh (%d, %d)\n", x, z);
-                                ChunkUnload(&world->chunks[i][j]);
-                                world->loadedChunks[i][j] = (Vector2){0};
-                                world->chunkLoaded[i][j] = false;
-                                return false;
-                            }
+                            needsBuild[i][j] = true;
                             loaded = true;
                             break;
                         }
                     }
                     if (loaded) break;
+                }
+            }
+        }
+    }
+    // second pass, builds new meshes
+    for(int i = 0; i < LOADED_CHUNK_COUNT; i++) {
+        for(int j = 0; j < LOADED_CHUNK_COUNT; j++) {
+            if(needsBuild[i][j]) {
+                if (!BuildChunkMesh(world, i, j)) {
+                    Chunk *chunk = &world->chunks[i][j];
+                    fprintf(stderr, "Failed to build chunk mesh (%d, %d)\n", chunk->chunkX, chunk->chunkZ);
+                    ChunkUnload(chunk);
+                    world->loadedChunks[i][j] = (Vector2){0};
+                    world->chunkLoaded[i][j] = false;
+                    return false;
                 }
             }
         }
