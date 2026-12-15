@@ -15,19 +15,15 @@ typedef enum {
     FACE_BACK
 } FaceDirection;
 
-#define OCTAVE 4
-#define SEED 1
-#define PERSISTANCE .5
-
 static int CountExposedFaces(const Chunk *chunk) {
     int faceCount = 0;
 
     for (int x = 0; x < CHUNK_SIZE; x++) {
-        for (int y = 0; y < CHUNK_SIZE; y++) {
+        for (int y = 0; y < CHUNK_HEIGHT; y++) {
             for (int z = 0; z < CHUNK_SIZE; z++) {
                 if (chunk->blocks[x][y][z] == 0) continue;
 
-                if (y + 1 >= CHUNK_SIZE || chunk->blocks[x][y + 1][z] == 0) faceCount++;
+                if (y + 1 >= CHUNK_HEIGHT || chunk->blocks[x][y + 1][z] == 0) faceCount++;
                 if (y - 1 < 0 || chunk->blocks[x][y - 1][z] == 0) faceCount++;
                 if (x - 1 < 0 || chunk->blocks[x - 1][y][z] == 0) faceCount++;
                 if (x + 1 >= CHUNK_SIZE || chunk->blocks[x + 1][y][z] == 0) faceCount++;
@@ -142,24 +138,15 @@ bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
     chunk->chunkZ = chunkZ;
 
     memset(chunk->blocks, 0, sizeof(chunk->blocks));
-    // generate a floor at y=1, with a one block drop at the center
-    // for (int x = 0; x < CHUNK_SIZE; x++) {
-    //     for (int z = 0; z < CHUNK_SIZE; z++) {
-    //         if (x == CHUNK_SIZE / 2 && z == CHUNK_SIZE / 2) {
-    //             chunk->blocks[x][0][z] = 1; // drop
-    //         } else {
-    //             chunk->blocks[x][1][z] = 1; // floor
-    //         }
-    //     }
-    // }
     for(int x = 0; x < CHUNK_SIZE; x++) {
         for(int z = 0; z < CHUNK_SIZE; z++) {
             double blockX = (chunkX * CHUNK_SIZE) + x;
             double blockZ = (chunkZ * CHUNK_SIZE) + z;
-            double noise = pnoise2d(blockX * 0.03, blockZ * 0.03, PERSISTANCE, OCTAVE, SEED);
-            int blockY = (int)((noise + 1) * 0.5 * (CHUNK_SIZE - 1));
-            if(blockY > 15) blockY = 15;
-            if(blockY < 0) blockY = 0;
+            double noise = pnoise2d(blockX * 0.01, blockZ * 0.01, PERSISTANCE, OCTAVE, SEED);
+            double normalizedNoise = noise * (1.0 / 1.875);
+            int blockY = (int)((normalizedNoise + 1) * 0.5 * (CHUNK_HEIGHT - 1));
+            if(blockY > CHUNK_HEIGHT - 1) blockY = CHUNK_HEIGHT - 1;
+            if(blockY < 1) blockY = 1;
             for(int y = blockY; y > 0; y--) {
                 chunk->blocks[x][y][z] = 1;
             }
@@ -219,11 +206,11 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
     chunk->mesh.triangleCount = 0;
 
     for(int x = 0; x < CHUNK_SIZE ; x++) {
-        for (int y = 0; y < CHUNK_SIZE ; y++) {
-            for(int z = 0; z < CHUNK_SIZE ; z++) {
+        for (int y = 0; y < CHUNK_HEIGHT; y++) {
+            for(int z = 0; z < CHUNK_SIZE; z++) {
                 if(chunk->blocks[x][y][z] == 1) {
                     // check top face
-                    if((y+1) >= CHUNK_SIZE || chunk->blocks[x][y+1][z] == 0) {
+                    if((y+1) >= CHUNK_HEIGHT || chunk->blocks[x][y+1][z] == 0) {
                         if(!GenerateFace(chunk, x, y, z, FACE_TOP, (Color){ 180, 230, 150, 255 })) return false;
                     }
                     

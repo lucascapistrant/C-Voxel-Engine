@@ -7,12 +7,16 @@
 typedef struct World World;
 
 #define CHUNK_SIZE 16
+#define CHUNK_HEIGHT 100
+#define OCTAVE 4
+#define SEED 1
+#define PERSISTANCE .5
 
 typedef struct {
     int chunkX;
     int chunkZ;
 
-    int blocks[CHUNK_SIZE][CHUNK_SIZE][CHUNK_SIZE];
+    int blocks[CHUNK_SIZE][CHUNK_HEIGHT][CHUNK_SIZE];
     Mesh mesh;
     Model model;
     int meshVertexCapacity;
