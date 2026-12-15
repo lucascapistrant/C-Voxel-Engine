@@ -9,7 +9,7 @@
 
 struct World {
     Chunk chunks[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
-    Vector2 loadedChunks[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
+    Vector2 loadedChunksCoords[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
     bool chunkLoaded[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
     Vector2 playerChunkCoord;
 

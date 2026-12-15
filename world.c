@@ -13,7 +13,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
     int cameraChunkX = (int)floorf(cameraPosition.x / CHUNK_SIZE);
     int cameraChunkZ = (int)floorf(cameraPosition.z / CHUNK_SIZE);
 
-    bool needsBuild[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT];
+    bool needsBuild[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT] = { false };
 
     int minX = cameraChunkX - RENDER_DISTANCE;
     int maxX = cameraChunkX + RENDER_DISTANCE;
@@ -29,7 +29,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
             int chunkZ = world->chunks[x][z].chunkZ;
             if (chunkX < minX || chunkX > maxX || chunkZ < minZ || chunkZ > maxZ) {
                 ChunkUnload(&world->chunks[x][z]);
-                world->loadedChunks[x][z] = (Vector2){0};
+                world->loadedChunksCoords[x][z] = (Vector2){0};
                 world->chunkLoaded[x][z] = false;
             }
         }
@@ -43,8 +43,8 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
             for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
                 for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
                     if (world->chunkLoaded[i][j] &&
-                        world->loadedChunks[i][j].x == x &&
-                        world->loadedChunks[i][j].y == z) {
+                        world->loadedChunksCoords[i][j].x == x &&
+                        world->loadedChunksCoords[i][j].y == z) {
                         found = true;
                         break;
                     }
@@ -61,7 +61,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
                                 fprintf(stderr, "Failed to initialize chunk (%d, %d)\n", x, z);
                                 return false;
                             }
-                            world->loadedChunks[i][j] = (Vector2){x, z};
+                            world->loadedChunksCoords[i][j] = (Vector2){x, z};
                             world->chunkLoaded[i][j] = true;
                             needsBuild[i][j] = true;
                             loaded = true;
@@ -81,7 +81,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
                     Chunk *chunk = &world->chunks[i][j];
                     fprintf(stderr, "Failed to build chunk mesh (%d, %d)\n", chunk->chunkX, chunk->chunkZ);
                     ChunkUnload(chunk);
-                    world->loadedChunks[i][j] = (Vector2){0};
+                    world->loadedChunksCoords[i][j] = (Vector2){0};
                     world->chunkLoaded[i][j] = false;
                     return false;
                 }
@@ -107,7 +107,7 @@ void WorldUnload(World *world) {
         for (int z = 0; z < LOADED_CHUNK_COUNT; z++) {
             if (world->chunkLoaded[x][z]) {
                 ChunkUnload(&world->chunks[x][z]);
-                world->loadedChunks[x][z] = (Vector2){0, 0};
+                world->loadedChunksCoords[x][z] = (Vector2){0, 0};
                 world->chunkLoaded[x][z] = false;
             }
         }
