@@ -4,6 +4,7 @@
 #include "raylib.h"
 #include "chunk.h"
 #include "world.h"
+#include "perlin.h"
 
 typedef enum {
     FACE_TOP,
@@ -13,6 +14,10 @@ typedef enum {
     FACE_FRONT,
     FACE_BACK
 } FaceDirection;
+
+#define OCTAVE 4
+#define SEED 1
+#define PERSISTANCE .5
 
 static int CountExposedFaces(const Chunk *chunk) {
     int faceCount = 0;
@@ -138,12 +143,25 @@ bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
 
     memset(chunk->blocks, 0, sizeof(chunk->blocks));
     // generate a floor at y=1, with a one block drop at the center
-    for (int x = 0; x < CHUNK_SIZE; x++) {
-        for (int z = 0; z < CHUNK_SIZE; z++) {
-            if (x == CHUNK_SIZE / 2 && z == CHUNK_SIZE / 2) {
-                chunk->blocks[x][0][z] = 1; // drop
-            } else {
-                chunk->blocks[x][1][z] = 1; // floor
+    // for (int x = 0; x < CHUNK_SIZE; x++) {
+    //     for (int z = 0; z < CHUNK_SIZE; z++) {
+    //         if (x == CHUNK_SIZE / 2 && z == CHUNK_SIZE / 2) {
+    //             chunk->blocks[x][0][z] = 1; // drop
+    //         } else {
+    //             chunk->blocks[x][1][z] = 1; // floor
+    //         }
+    //     }
+    // }
+    for(int x = 0; x < CHUNK_SIZE; x++) {
+        for(int z = 0; z < CHUNK_SIZE; z++) {
+            double blockX = (chunkX * CHUNK_SIZE) + x;
+            double blockZ = (chunkZ * CHUNK_SIZE) + z;
+            double noise = pnoise2d(blockX * 0.03, blockZ * 0.03, PERSISTANCE, OCTAVE, SEED);
+            int blockY = (int)((noise + 1) * 0.5 * (CHUNK_SIZE - 1));
+            if(blockY > 15) blockY = 15;
+            if(blockY < 0) blockY = 0;
+            for(int y = blockY; y > 0; y--) {
+                chunk->blocks[x][y][z] = 1;
             }
         }
     }
@@ -206,68 +224,68 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
                 if(chunk->blocks[x][y][z] == 1) {
                     // check top face
                     if((y+1) >= CHUNK_SIZE || chunk->blocks[x][y+1][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_TOP, (Color){ 255, 0, 0, 255 })) return false;
+                        if(!GenerateFace(chunk, x, y, z, FACE_TOP, (Color){ 180, 230, 150, 255 })) return false;
                     }
                     
                     // check bottom face
                     if((y-1) < 0 || chunk->blocks[x][y-1][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_BOTTOM, (Color){ 0, 255, 0, 255 })) return false;
+                        if(!GenerateFace(chunk, x, y, z, FACE_BOTTOM, (Color){ 45, 90, 35, 255 })) return false;
                     }
 
                     // check left face
                     if((x-1) < 0) {
                         Chunk *nearbyChunk = FindLoadedChunk(world, chunkX - 1, chunkZ);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 0, 0, 255, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) return false;
                         }
                         else if(nearbyChunk->blocks[CHUNK_SIZE - 1][y][z] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 0, 0, 255, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) return false;
                         }
                     }
                     else if(chunk->blocks[x-1][y][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 0, 0, 255, 255 })) return false;
+                        if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) return false;
                     }
 
                     // check right face
                     if((x+1) >= CHUNK_SIZE) {
                         Chunk *nearbyChunk = FindLoadedChunk(world, chunkX + 1, chunkZ);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 255, 255, 0, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) return false;
                         }
                         else if(nearbyChunk->blocks[0][y][z] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 255, 255, 0, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) return false;
                         }
                     }
                     else if(chunk->blocks[x+1][y][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 255, 255, 0, 255 })) return false;
+                        if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) return false;
                     }
 
                     // check front face
                     if((z-1) < 0) {
                         Chunk *nearbyChunk = FindLoadedChunk(world, chunkX, chunkZ - 1);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 255, 0, 255, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) return false;
                         }
                         else if(nearbyChunk->blocks[x][y][CHUNK_SIZE - 1] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 255, 0, 255, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) return false;
                         }
                     }
                     else if(chunk->blocks[x][y][z-1] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 255, 0, 255, 255 })) return false;
+                        if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) return false;
                     }
 
                     // check back face
                     if((z+1) >= CHUNK_SIZE) {
                         Chunk *nearbyChunk = FindLoadedChunk(world, chunkX, chunkZ + 1);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 0, 255, 255, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) return false;
                         }
                         else if(nearbyChunk->blocks[x][y][0] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 0, 255, 255, 255 })) return false;
+                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) return false;
                         }
                     }
                     else if(chunk->blocks[x][y][z+1] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 0, 255, 255, 255 })) return false;
+                        if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) return false;
                     }
                 }
             }

@@ -10,6 +10,6 @@ include_directories(${RL_INCLUDE_DIR})
 
 find_library(RL_LIBRARY NAMES raylib PATHS /opt/homebrew/opt/raylib/lib)
 
-add_executable(MyGame main.c chunk.c world.c)
+add_executable(MyGame main.c chunk.c world.c perlin.c)
 
 target_link_libraries(MyGame ${RL_LIBRARY})

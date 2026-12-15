@@ -185,6 +185,30 @@ main.c.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/main.c.s
 .PHONY : main.c.s
 
+perlin.o: perlin.c.o
+.PHONY : perlin.o
+
+# target to build an object file
+perlin.c.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/perlin.c.o
+.PHONY : perlin.c.o
+
+perlin.i: perlin.c.i
+.PHONY : perlin.i
+
+# target to preprocess a source file
+perlin.c.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/perlin.c.i
+.PHONY : perlin.c.i
+
+perlin.s: perlin.c.s
+.PHONY : perlin.s
+
+# target to generate assembly for a file
+perlin.c.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/MyGame.dir/build.make CMakeFiles/MyGame.dir/perlin.c.s
+.PHONY : perlin.c.s
+
 world.o: world.c.o
 .PHONY : world.o
 
@@ -224,6 +248,9 @@ help:
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"
+	@echo "... perlin.o"
+	@echo "... perlin.i"
+	@echo "... perlin.s"
 	@echo "... world.o"
 	@echo "... world.i"
 	@echo "... world.s"

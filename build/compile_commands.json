@@ -16,5 +16,11 @@
   "command": "/usr/bin/cc  -I/opt/homebrew/include -g -std=gnu11 -arch arm64 -o CMakeFiles/MyGame.dir/world.c.o -c /Users/lucascapistrant/Programs/C-test/world.c",
   "file": "/Users/lucascapistrant/Programs/C-test/world.c",
   "output": "CMakeFiles/MyGame.dir/world.c.o"
+},
+{
+  "directory": "/Users/lucascapistrant/Programs/C-test/build",
+  "command": "/usr/bin/cc  -I/opt/homebrew/include -g -std=gnu11 -arch arm64 -o CMakeFiles/MyGame.dir/perlin.c.o -c /Users/lucascapistrant/Programs/C-test/perlin.c",
+  "file": "/Users/lucascapistrant/Programs/C-test/perlin.c",
+  "output": "CMakeFiles/MyGame.dir/perlin.c.o"
 }
 ]
