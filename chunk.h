@@ -23,6 +23,7 @@ typedef struct {
     bool meshDirty;
 } Chunk;
 
+Chunk *FindChunkIndex(World *world, int chunkX, int chunkZ, int *outI, int *outJ);
 bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ);
 bool BuildChunkMesh(World *world, int chunkCoordX, int chunkCoordZ);
 void ChunkDraw(Chunk *chunk);

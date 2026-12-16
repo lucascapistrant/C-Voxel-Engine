@@ -4,6 +4,20 @@
 #include "raylib.h"
 #include "world.h"
 
+static void MarkNeighborsDirty(World *world, int chunkX, int chunkZ) {
+    Chunk *lChunk = FindChunkIndex(world, chunkX - 1, chunkZ, NULL, NULL);
+    if (lChunk != NULL) lChunk->meshDirty = true;
+
+    Chunk *rChunk = FindChunkIndex(world, chunkX + 1, chunkZ, NULL, NULL);
+    if (rChunk != NULL) rChunk->meshDirty = true;
+
+    Chunk *fChunk = FindChunkIndex(world, chunkX, chunkZ + 1, NULL, NULL);
+    if (fChunk != NULL) fChunk->meshDirty = true;
+
+    Chunk *bChunk = FindChunkIndex(world, chunkX, chunkZ - 1, NULL, NULL);
+    if (bChunk != NULL) bChunk->meshDirty = true;
+}
+
 bool WorldInit(World *world) {
     memset(world, 0, sizeof(World));
     return true;
@@ -12,8 +26,6 @@ bool WorldInit(World *world) {
 bool WorldUpdate(World *world, Vector3 cameraPosition) {
     int cameraChunkX = (int)floorf(cameraPosition.x / CHUNK_SIZE);
     int cameraChunkZ = (int)floorf(cameraPosition.z / CHUNK_SIZE);
-
-    bool needsBuild[LOADED_CHUNK_COUNT][LOADED_CHUNK_COUNT] = { false };
 
     int minX = cameraChunkX - RENDER_DISTANCE;
     int maxX = cameraChunkX + RENDER_DISTANCE;
@@ -31,6 +43,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
                 ChunkUnload(&world->chunks[x][z]);
                 world->loadedChunksCoords[x][z] = (Vector2){0};
                 world->chunkLoaded[x][z] = false;
+                MarkNeighborsDirty(world, chunkX, chunkZ);
             }
         }
     }
@@ -63,7 +76,7 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
                             }
                             world->loadedChunksCoords[i][j] = (Vector2){x, z};
                             world->chunkLoaded[i][j] = true;
-                            needsBuild[i][j] = true;
+                            MarkNeighborsDirty(world, x, z);
                             loaded = true;
                             break;
                         }
@@ -73,10 +86,10 @@ bool WorldUpdate(World *world, Vector3 cameraPosition) {
             }
         }
     }
-    // second pass, builds new meshes
+    // second pass, builds dirty meshes
     for(int i = 0; i < LOADED_CHUNK_COUNT; i++) {
         for(int j = 0; j < LOADED_CHUNK_COUNT; j++) {
-            if(needsBuild[i][j]) {
+            if(world->chunkLoaded[i][j] && world->chunks[i][j].meshDirty) {
                 if (!BuildChunkMesh(world, i, j)) {
                     Chunk *chunk = &world->chunks[i][j];
                     fprintf(stderr, "Failed to build chunk mesh (%d, %d)\n", chunk->chunkX, chunk->chunkZ);

@@ -69,7 +69,7 @@ static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices
     return true;
 }
 
-static bool GenerateFace(Chunk *chunk, int x, int y, int z, FaceDirection face, Color faceColor) {
+static bool GenerateFace(Mesh *mesh, int vertexCapacity, int x, int y, int z, FaceDirection face, Color faceColor) {
     Vector3 vertices[4];
     Vector3 normal;
     switch (face) {
@@ -116,16 +116,39 @@ static bool GenerateFace(Chunk *chunk, int x, int y, int z, FaceDirection face, 
             vertices[3] = (Vector3){x - 0.5f, y + 0.5f, z + 0.5f};
             break;
     }
-    return AddFaceToMesh(&chunk->mesh, chunk->meshVertexCapacity, vertices, normal, faceColor);
+    return AddFaceToMesh(mesh, vertexCapacity, vertices, normal, faceColor);
 }
 
-static Chunk *FindLoadedChunk(World *world, int chunkX, int chunkZ) {
+static void FreeMeshCpuData(Mesh *mesh) {
+    if (mesh->vertices != NULL) MemFree(mesh->vertices);
+    if (mesh->normals != NULL) MemFree(mesh->normals);
+    if (mesh->colors != NULL) MemFree(mesh->colors);
+    if (mesh->indices != NULL) MemFree(mesh->indices);
+    mesh->vertices = NULL;
+    mesh->normals = NULL;
+    mesh->colors = NULL;
+    mesh->indices = NULL;
+}
+
+static void UnloadMeshResources(Mesh mesh, Model model) {
+    if (model.meshes != NULL) {
+        UnloadModel(model);
+    } else if (mesh.vaoId != 0 || mesh.vboId != NULL) {
+        UnloadMesh(mesh);
+    } else {
+        FreeMeshCpuData(&mesh);
+    }
+}
+
+Chunk *FindChunkIndex(World *world, int chunkX, int chunkZ, int *outI, int *outJ) {
     for (int i = 0; i < LOADED_CHUNK_COUNT; i++) {
         for (int j = 0; j < LOADED_CHUNK_COUNT; j++) {
             if(world->chunkLoaded[i][j] &&
                 world->chunks[i][j].chunkX == chunkX &&
                 world->chunks[i][j].chunkZ == chunkZ
             ) {
+                if (outI) *outI = i;
+                if (outJ) *outJ = j;
                 return &world->chunks[i][j];
             }
         }
@@ -136,6 +159,10 @@ static Chunk *FindLoadedChunk(World *world, int chunkX, int chunkZ) {
 bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
     chunk->chunkX = chunkX;
     chunk->chunkZ = chunkZ;
+    chunk->mesh = (Mesh){0};
+    chunk->model = (Model){0};
+    chunk->meshVertexCapacity = 0;
+    chunk->meshDirty = false;
 
     memset(chunk->blocks, 0, sizeof(chunk->blocks));
     for(int x = 0; x < CHUNK_SIZE; x++) {
@@ -153,57 +180,37 @@ bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
         }
     }
 
-    chunk->mesh = (Mesh){0};
-    chunk->model = (Model){0};
-
-    int faceCount = CountExposedFaces(chunk);
-    int vertexCount = faceCount * 4;
-    int indexCount = faceCount * 6;
-    if (vertexCount > USHRT_MAX + 1) {
-        fprintf(stderr, "Chunk mesh exceeds the 16-bit index limit\n");
-        return false;
-    }
-
-    chunk->meshVertexCapacity = vertexCount;
-    if (vertexCount == 0) {
-        chunk->meshDirty = true;
-        return true;
-    }
-
-    chunk->mesh.vertices = MemAlloc((size_t)vertexCount * 3 * sizeof(*chunk->mesh.vertices));
-    chunk->mesh.normals = MemAlloc((size_t)vertexCount * 3 * sizeof(*chunk->mesh.normals));
-    chunk->mesh.colors = MemAlloc((size_t)vertexCount * 4 * sizeof(*chunk->mesh.colors));
-    chunk->mesh.indices = MemAlloc((size_t)indexCount * sizeof(*chunk->mesh.indices));
-
-    if(!chunk->mesh.vertices || !chunk->mesh.normals || !chunk->mesh.colors) {
-        if(chunk->mesh.vertices != NULL) MemFree(chunk->mesh.vertices);
-        if(chunk->mesh.normals != NULL) MemFree(chunk->mesh.normals);
-        if(chunk->mesh.colors != NULL) MemFree(chunk->mesh.colors);
-        if(chunk->mesh.indices != NULL) MemFree(chunk->mesh.indices);
-        chunk->mesh = (Mesh){0};
-        chunk->meshVertexCapacity = 0;
-        return false;
-    }
-    if (chunk->mesh.indices == NULL) {
-        MemFree(chunk->mesh.vertices);
-        MemFree(chunk->mesh.normals);
-        MemFree(chunk->mesh.colors);
-        chunk->mesh = (Mesh){0};
-        chunk->meshVertexCapacity = 0;
-        return false;
-    }
-
     chunk->meshDirty = true;
     return true;
 }
 
 bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
     Chunk *chunk = &world->chunks[chunkIndexI][chunkIndexJ];
+    if(!chunk->meshDirty) return true; // if the chunk is not dirty, we do not rebuild it.
     int chunkX = chunk->chunkX;
     int chunkZ = chunk->chunkZ;
 
-    chunk->mesh.vertexCount = 0;
-    chunk->mesh.triangleCount = 0;
+    int faceCount = CountExposedFaces(chunk);
+    int vertexCapacity = faceCount * 4;
+    int indexCount = faceCount * 6;
+    if (vertexCapacity > USHRT_MAX + 1) {
+        fprintf(stderr, "Chunk mesh exceeds the 16-bit index limit\n");
+        return false;
+    }
+
+    Mesh candidate = {0};
+    if (vertexCapacity > 0) {
+        candidate.vertices = MemAlloc((size_t)vertexCapacity * 3 * sizeof(*candidate.vertices));
+        candidate.normals = MemAlloc((size_t)vertexCapacity * 3 * sizeof(*candidate.normals));
+        candidate.colors = MemAlloc((size_t)vertexCapacity * 4 * sizeof(*candidate.colors));
+        candidate.indices = MemAlloc((size_t)indexCount * sizeof(*candidate.indices));
+
+        if (candidate.vertices == NULL || candidate.normals == NULL ||
+            candidate.colors == NULL || candidate.indices == NULL) {
+            FreeMeshCpuData(&candidate);
+            return false;
+        }
+    }
 
     for(int x = 0; x < CHUNK_SIZE ; x++) {
         for (int y = 0; y < CHUNK_HEIGHT; y++) {
@@ -211,82 +218,136 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
                 if(chunk->blocks[x][y][z] == 1) {
                     // check top face
                     if((y+1) >= CHUNK_HEIGHT || chunk->blocks[x][y+1][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_TOP, (Color){ 180, 230, 150, 255 })) return false;
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_TOP, (Color){ 180, 230, 150, 255 })) {
+                            FreeMeshCpuData(&candidate);
+                            return false;
+                        }
                     }
                     
                     // check bottom face
                     if((y-1) < 0 || chunk->blocks[x][y-1][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_BOTTOM, (Color){ 45, 90, 35, 255 })) return false;
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BOTTOM, (Color){ 45, 90, 35, 255 })) {
+                            FreeMeshCpuData(&candidate);
+                            return false;
+                        }
                     }
 
                     // check left face
                     if((x-1) < 0) {
-                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX - 1, chunkZ);
+                        Chunk *nearbyChunk = FindChunkIndex(world, chunkX - 1, chunkZ, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                         else if(nearbyChunk->blocks[CHUNK_SIZE - 1][y][z] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                     }
                     else if(chunk->blocks[x-1][y][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) return false;
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) {
+                            FreeMeshCpuData(&candidate);
+                            return false;
+                        }
                     }
 
                     // check right face
                     if((x+1) >= CHUNK_SIZE) {
-                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX + 1, chunkZ);
+                        Chunk *nearbyChunk = FindChunkIndex(world, chunkX + 1, chunkZ, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                         else if(nearbyChunk->blocks[0][y][z] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                     }
                     else if(chunk->blocks[x+1][y][z] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) return false;
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) {
+                            FreeMeshCpuData(&candidate);
+                            return false;
+                        }
                     }
 
                     // check front face
                     if((z-1) < 0) {
-                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX, chunkZ - 1);
+                        Chunk *nearbyChunk = FindChunkIndex(world, chunkX, chunkZ - 1, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                         else if(nearbyChunk->blocks[x][y][CHUNK_SIZE - 1] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                     }
                     else if(chunk->blocks[x][y][z-1] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) return false;
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) {
+                            FreeMeshCpuData(&candidate);
+                            return false;
+                        }
                     }
 
                     // check back face
                     if((z+1) >= CHUNK_SIZE) {
-                        Chunk *nearbyChunk = FindLoadedChunk(world, chunkX, chunkZ + 1);
+                        Chunk *nearbyChunk = FindChunkIndex(world, chunkX, chunkZ + 1, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                         else if(nearbyChunk->blocks[x][y][0] == 0) {
-                            if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) return false;
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) {
+                                FreeMeshCpuData(&candidate);
+                                return false;
+                            }
                         }
                     }
                     else if(chunk->blocks[x][y][z+1] == 0) {
-                        if(!GenerateFace(chunk, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) return false;
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) {
+                            FreeMeshCpuData(&candidate);
+                            return false;
+                        }
                     }
                 }
             }
         }
     }
 
-    if (chunk->mesh.vertexCount == 0) {
-        chunk->meshDirty = false;
-        return true;
+    Model candidateModel = {0};
+    if (candidate.vertexCount > 0) {
+        UploadMesh(&candidate, false);
+        candidateModel = LoadModelFromMesh(candidate);
+        if (!IsModelValid(candidateModel)) {
+            UnloadMeshResources(candidate, candidateModel);
+            return false;
+        }
+    } else {
+        FreeMeshCpuData(&candidate);
+        vertexCapacity = 0;
     }
 
-    UploadMesh(&chunk->mesh, false);
-    chunk->model = LoadModelFromMesh(chunk->mesh);
+    Mesh oldMesh = chunk->mesh;
+    Model oldModel = chunk->model;
+    chunk->mesh = candidate;
+    chunk->model = candidateModel;
+    chunk->meshVertexCapacity = vertexCapacity;
     chunk->meshDirty = false;
+    UnloadMeshResources(oldMesh, oldModel);
     return true;
 }
 
@@ -301,15 +362,7 @@ void ChunkDraw(Chunk *chunk) {
 
 void ChunkUnload(Chunk *chunk) {
     if (chunk == NULL) return;
-
-    if (chunk->model.meshes != NULL) {
-        UnloadModel(chunk->model);
-    } else {
-        if (chunk->mesh.vertices != NULL) MemFree(chunk->mesh.vertices);
-        if (chunk->mesh.normals != NULL) MemFree(chunk->mesh.normals);
-        if (chunk->mesh.colors != NULL) MemFree(chunk->mesh.colors);
-        if (chunk->mesh.indices != NULL) MemFree(chunk->mesh.indices);
-    }
+    UnloadMeshResources(chunk->mesh, chunk->model);
 
     chunk->mesh = (Mesh){0};
     chunk->model = (Model){0};
