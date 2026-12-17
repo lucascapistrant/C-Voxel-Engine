@@ -59,7 +59,7 @@ int main(void) {
         }
 
         BeginDrawing();
-        ClearBackground(RAYWHITE);
+        ClearBackground((Color){142, 241, 255});
         BeginMode3D(camera);
 
         WorldDraw(world);

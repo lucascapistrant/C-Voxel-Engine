@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "raylib.h"
+#include "rlgl.h"
 #include "world.h"
 
 static void MarkNeighborsDirty(World *world, int chunkX, int chunkZ) {
@@ -20,6 +21,7 @@ static void MarkNeighborsDirty(World *world, int chunkX, int chunkZ) {
 
 bool WorldInit(World *world) {
     memset(world, 0, sizeof(World));
+    world->blockAtlas = LoadTexture("assets/sprite_sheet.png");
     return true;
 }
 
@@ -125,6 +127,6 @@ void WorldUnload(World *world) {
             }
         }
     }
-
+    UnloadTexture(world->blockAtlas);
     world->hasCenter = false;
 }

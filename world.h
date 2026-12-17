@@ -16,6 +16,8 @@ struct World {
     int centerChunkX;
     int centerChunkZ;
     bool hasCenter;
+
+    Texture2D blockAtlas;
 };
 
 bool WorldInit(World *world);

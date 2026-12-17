@@ -3,6 +3,7 @@
 
 typedef enum {
     BLOCK_GRASS = 1,
+    BLOCK_DIRT,
     BLOCK_STONE,
     BLOCK_SNOW,
     BLOCK_WATER

@@ -67,7 +67,8 @@ CMakeFiles/MyGame.dir/chunk.c.o: /Users/lucascapistrant/Programs/C-test/chunk.c 
   /Users/lucascapistrant/Programs/C-test/chunk.h \
   /Users/lucascapistrant/Programs/C-test/perlin.h \
   /Users/lucascapistrant/Programs/C-test/world.h \
-  /opt/homebrew/include/raylib.h
+  /opt/homebrew/include/raylib.h \
+  /opt/homebrew/include/rlgl.h
 
 CMakeFiles/MyGame.dir/main.c.o: /Users/lucascapistrant/Programs/C-test/main.c \
   /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/SDKSettings.json \
@@ -272,7 +273,8 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdbool.h \
   /Users/lucascapistrant/Programs/C-test/chunk.h \
   /Users/lucascapistrant/Programs/C-test/world.h \
-  /opt/homebrew/include/raylib.h
+  /opt/homebrew/include/raylib.h \
+  /opt/homebrew/include/rlgl.h
 
 
 /Library/Developer/CommandLineTools/usr/lib/clang/21/include/float.h:
@@ -300,6 +302,8 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 /Users/lucascapistrant/Programs/C-test/world.c:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_dev_t.h:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_pthread/_pthread_attr_t.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/_types.h:
 
@@ -348,6 +352,8 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/secure/_strings.h:
 
 /Users/lucascapistrant/Programs/C-test/main.c:
+
+/opt/homebrew/include/rlgl.h:
 
 /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdarg.h:
 
@@ -484,8 +490,6 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/malloc/_malloc.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/Availability.h:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_pthread/_pthread_attr_t.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/secure/_common.h:
 

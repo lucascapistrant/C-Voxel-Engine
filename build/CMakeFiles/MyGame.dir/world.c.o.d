@@ -58,5 +58,6 @@ CMakeFiles/MyGame.dir/world.c.o: \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg___va_copy.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/__stdarg_va_copy.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdbool.h \
+  /opt/homebrew/include/rlgl.h \
   /Users/lucascapistrant/Programs/C-test/world.h \
   /Users/lucascapistrant/Programs/C-test/chunk.h

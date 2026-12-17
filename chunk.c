@@ -2,6 +2,7 @@
 #include <limits.h>
 #include <string.h>
 #include "raylib.h"
+#include "rlgl.h"
 #include "chunk.h"
 #include "world.h"
 #include "perlin.h"
@@ -16,55 +17,69 @@ typedef enum {
     FACE_BACK
 } FaceDirection;
 
-static Color GetBlockFaceColor(BlockType type, FaceDirection face) {
-    Color color;
-    switch (type) {
+static void GenerateTextureCoords(Vector2 uvs[4], BlockType blocktype) {
+    int atlasColumn;
+    switch (blocktype) {
         case BLOCK_GRASS:
-            color = (Color){80, 180, 80, 255};
+            atlasColumn = 0;
+            break;
+        case BLOCK_DIRT:
+            atlasColumn = 1;
             break;
         case BLOCK_STONE:
-            color = (Color){50, 50, 50, 255};
+            atlasColumn = 2;
             break;
         case BLOCK_SNOW:
-            color = (Color){240, 240, 255, 255};
+            atlasColumn = 3;
             break;
         case BLOCK_WATER:
-            color = (Color){0, 0, 255, 255};
+            atlasColumn = 4;
             break;
         default:
-            return MAGENTA;
+            atlasColumn = 0;
+            break;
     }
 
-    int brightness;
+    const float tileSize = .1f;
+    const float u0 = atlasColumn * tileSize;
+    const float u1 = u0 + tileSize;
+    const float v0 = 0.0f;
+    const float v1 = tileSize;
+
+    uvs[0] = (Vector2){u0, v0};
+    uvs[1] = (Vector2){u0, v1};
+    uvs[2] = (Vector2){u1, v1};
+    uvs[3] = (Vector2){u1, v0};
+}
+
+static Color GetFaceTint(FaceDirection face) {
+    float brightness;
     switch (face) {
         case FACE_TOP:
-            brightness = 100;
+            brightness = 1.0f;
             break;
         case FACE_BOTTOM:
-            brightness = 40;
+            brightness = .4f;
             break;
         case FACE_LEFT:
-            brightness = 78;
+            brightness = .78f;
             break;
         case FACE_RIGHT:
-            brightness = 70;
+            brightness = .7f;
             break;
         case FACE_FRONT:
-            brightness = 60;
+            brightness = .6f;
             break;
         case FACE_BACK:
-            brightness = 50;
+            brightness = .5f;
             break;
         default:
             return MAGENTA;
     }
 
-    return (Color){
-        (unsigned char)(color.r * brightness / 100),
-        (unsigned char)(color.g * brightness / 100),
-        (unsigned char)(color.b * brightness / 100),
-        color.a
-    };
+    int rgbValue = 255 / brightness;
+
+    return (Color){rgbValue, rgbValue, rgbValue, 255};
 }
 
 static int CountExposedFaces(const Chunk *chunk) {
@@ -88,7 +103,7 @@ static int CountExposedFaces(const Chunk *chunk) {
     return faceCount;
 }
 
-static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices[4], Vector3 normal, Color faceColor) {
+static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices[4], const Vector2 texcoords[4], Vector3 normal, Color faceColor) {
     if (mesh->vertexCount + 4 > vertexCapacity) {
         fprintf(stderr, "Overflowed maximum vertex capacity\n");
         return false;
@@ -109,6 +124,9 @@ static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices
         mesh->colors[v * 4 + 1] = faceColor.g;
         mesh->colors[v * 4 + 2] = faceColor.b;
         mesh->colors[v * 4 + 3] = faceColor.a;
+
+        mesh->texcoords[v * 2 + 0] = texcoords[i].x;
+        mesh->texcoords[v * 2 + 1] = texcoords[i].y;
     }
 
     int indexOffset = mesh->triangleCount * 3;
@@ -127,6 +145,8 @@ static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices
 static bool GenerateFace(Mesh *mesh, int vertexCapacity, int x, int y, int z, FaceDirection face, BlockType blockType) {
     Vector3 vertices[4];
     Vector3 normal;
+    Vector2 uvs[4];
+
     switch (face) {
         case FACE_TOP:
             normal = (Vector3){0, 1, 0};
@@ -171,7 +191,8 @@ static bool GenerateFace(Mesh *mesh, int vertexCapacity, int x, int y, int z, Fa
             vertices[3] = (Vector3){x - 0.5f, y + 0.5f, z + 0.5f};
             break;
     }
-    return AddFaceToMesh(mesh, vertexCapacity, vertices, normal, GetBlockFaceColor(blockType, face));
+    GenerateTextureCoords(uvs, blockType);
+    return AddFaceToMesh(mesh, vertexCapacity, vertices, uvs, normal, GetFaceTint(face));
 }
 
 static void FreeMeshCpuData(Mesh *mesh) {
@@ -179,10 +200,12 @@ static void FreeMeshCpuData(Mesh *mesh) {
     if (mesh->normals != NULL) MemFree(mesh->normals);
     if (mesh->colors != NULL) MemFree(mesh->colors);
     if (mesh->indices != NULL) MemFree(mesh->indices);
+    if (mesh->texcoords != NULL) MemFree(mesh->texcoords);
     mesh->vertices = NULL;
     mesh->normals = NULL;
     mesh->colors = NULL;
     mesh->indices = NULL;
+    mesh->texcoords = NULL;
 }
 
 static void UnloadMeshResources(Mesh mesh, Model model) {
@@ -229,14 +252,14 @@ bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
             int blockY = (int)((normalizedNoise + 1) * 0.5 * (CHUNK_HEIGHT - 1));
             if(blockY > CHUNK_HEIGHT - 1) blockY = CHUNK_HEIGHT - 1;
             if(blockY < 1) blockY = 1;
-            if(blockY > 75) chunk->blocks[x][blockY][z] = 3;
+            if(blockY > 75) chunk->blocks[x][blockY][z] = 4;
             else chunk->blocks[x][blockY][z] = 1;
             for(int y = blockY - 1; y > 0; y--) {
-                chunk->blocks[x][y][z] = 2;
+                chunk->blocks[x][y][z] = 3;
             }
             if(blockY < 40) {
                 for(int i = 40; i > blockY; i--) {
-                    chunk->blocks[x][i][z] = 4;
+                    chunk->blocks[x][i][z] = 5;
                 }
             }
         }
@@ -266,9 +289,11 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
         candidate.normals = MemAlloc((size_t)vertexCapacity * 3 * sizeof(*candidate.normals));
         candidate.colors = MemAlloc((size_t)vertexCapacity * 4 * sizeof(*candidate.colors));
         candidate.indices = MemAlloc((size_t)indexCount * sizeof(*candidate.indices));
+        candidate.texcoords = MemAlloc((size_t)vertexCapacity * 2 * sizeof(float));
 
         if (candidate.vertices == NULL || candidate.normals == NULL ||
-            candidate.colors == NULL || candidate.indices == NULL) {
+            candidate.colors == NULL || candidate.indices == NULL ||
+            candidate.texcoords == NULL) {
             FreeMeshCpuData(&candidate);
             return false;
         }
@@ -400,6 +425,12 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
             UnloadMeshResources(candidate, candidateModel);
             return false;
         }
+
+        // bind material to the mesh
+        if (candidateModel.materialCount > 0 && candidateModel.materials != NULL) {
+            candidateModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = world->blockAtlas;
+        }
+
     } else {
         FreeMeshCpuData(&candidate);
         vertexCapacity = 0;
