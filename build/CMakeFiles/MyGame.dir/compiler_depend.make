@@ -63,6 +63,7 @@ CMakeFiles/MyGame.dir/chunk.c.o: /Users/lucascapistrant/Programs/C-test/chunk.c 
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/ptrcheck.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdarg.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdbool.h \
+  /Users/lucascapistrant/Programs/C-test/blocks.h \
   /Users/lucascapistrant/Programs/C-test/chunk.h \
   /Users/lucascapistrant/Programs/C-test/perlin.h \
   /Users/lucascapistrant/Programs/C-test/world.h \
@@ -300,10 +301,6 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_dev_t.h:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/arm/limits.h:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_ct_rune_t.h:
-
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/_types.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/__endian.h:
@@ -474,6 +471,8 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_pthread/_pthread_types.h:
 
+/Users/lucascapistrant/Programs/C-test/blocks.h:
+
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/arm/_endian.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/arm/_types.h:
@@ -499,6 +498,10 @@ CMakeFiles/MyGame.dir/world.c.o: /Users/lucascapistrant/Programs/C-test/world.c 
 /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdint.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_null.h:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_ct_rune_t.h:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/arm/limits.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/resource.h:
 

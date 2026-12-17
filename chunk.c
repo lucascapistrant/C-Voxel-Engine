@@ -5,6 +5,7 @@
 #include "chunk.h"
 #include "world.h"
 #include "perlin.h"
+#include "blocks.h"
 
 typedef enum {
     FACE_TOP,
@@ -14,6 +15,57 @@ typedef enum {
     FACE_FRONT,
     FACE_BACK
 } FaceDirection;
+
+static Color GetBlockFaceColor(BlockType type, FaceDirection face) {
+    Color color;
+    switch (type) {
+        case BLOCK_GRASS:
+            color = (Color){80, 180, 80, 255};
+            break;
+        case BLOCK_STONE:
+            color = (Color){50, 50, 50, 255};
+            break;
+        case BLOCK_SNOW:
+            color = (Color){240, 240, 255, 255};
+            break;
+        case BLOCK_WATER:
+            color = (Color){0, 0, 255, 255};
+            break;
+        default:
+            return MAGENTA;
+    }
+
+    int brightness;
+    switch (face) {
+        case FACE_TOP:
+            brightness = 100;
+            break;
+        case FACE_BOTTOM:
+            brightness = 40;
+            break;
+        case FACE_LEFT:
+            brightness = 78;
+            break;
+        case FACE_RIGHT:
+            brightness = 70;
+            break;
+        case FACE_FRONT:
+            brightness = 60;
+            break;
+        case FACE_BACK:
+            brightness = 50;
+            break;
+        default:
+            return MAGENTA;
+    }
+
+    return (Color){
+        (unsigned char)(color.r * brightness / 100),
+        (unsigned char)(color.g * brightness / 100),
+        (unsigned char)(color.b * brightness / 100),
+        color.a
+    };
+}
 
 static int CountExposedFaces(const Chunk *chunk) {
     int faceCount = 0;
@@ -37,7 +89,10 @@ static int CountExposedFaces(const Chunk *chunk) {
 }
 
 static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices[4], Vector3 normal, Color faceColor) {
-    if (mesh->vertexCount + 4 > vertexCapacity) return false;
+    if (mesh->vertexCount + 4 > vertexCapacity) {
+        fprintf(stderr, "Overflowed maximum vertex capacity\n");
+        return false;
+    }
 
     int baseVertex = mesh->vertexCount;
     for (int i = 0; i < 4; i++) {
@@ -69,7 +124,7 @@ static bool AddFaceToMesh(Mesh *mesh, int vertexCapacity, const Vector3 vertices
     return true;
 }
 
-static bool GenerateFace(Mesh *mesh, int vertexCapacity, int x, int y, int z, FaceDirection face, Color faceColor) {
+static bool GenerateFace(Mesh *mesh, int vertexCapacity, int x, int y, int z, FaceDirection face, BlockType blockType) {
     Vector3 vertices[4];
     Vector3 normal;
     switch (face) {
@@ -116,7 +171,7 @@ static bool GenerateFace(Mesh *mesh, int vertexCapacity, int x, int y, int z, Fa
             vertices[3] = (Vector3){x - 0.5f, y + 0.5f, z + 0.5f};
             break;
     }
-    return AddFaceToMesh(mesh, vertexCapacity, vertices, normal, faceColor);
+    return AddFaceToMesh(mesh, vertexCapacity, vertices, normal, GetBlockFaceColor(blockType, face));
 }
 
 static void FreeMeshCpuData(Mesh *mesh) {
@@ -174,8 +229,15 @@ bool ChunkInit(Chunk *chunk, int chunkX, int chunkZ) {
             int blockY = (int)((normalizedNoise + 1) * 0.5 * (CHUNK_HEIGHT - 1));
             if(blockY > CHUNK_HEIGHT - 1) blockY = CHUNK_HEIGHT - 1;
             if(blockY < 1) blockY = 1;
-            for(int y = blockY; y > 0; y--) {
-                chunk->blocks[x][y][z] = 1;
+            if(blockY > 75) chunk->blocks[x][blockY][z] = 3;
+            else chunk->blocks[x][blockY][z] = 1;
+            for(int y = blockY - 1; y > 0; y--) {
+                chunk->blocks[x][y][z] = 2;
+            }
+            if(blockY < 40) {
+                for(int i = 40; i > blockY; i--) {
+                    chunk->blocks[x][i][z] = 4;
+                }
             }
         }
     }
@@ -215,10 +277,12 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
     for(int x = 0; x < CHUNK_SIZE ; x++) {
         for (int y = 0; y < CHUNK_HEIGHT; y++) {
             for(int z = 0; z < CHUNK_SIZE; z++) {
-                if(chunk->blocks[x][y][z] == 1) {
+                if(chunk->blocks[x][y][z] != 0) {
+                    BlockType blockType = (BlockType)chunk->blocks[x][y][z];
+
                     // check top face
                     if((y+1) >= CHUNK_HEIGHT || chunk->blocks[x][y+1][z] == 0) {
-                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_TOP, (Color){ 180, 230, 150, 255 })) {
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_TOP, blockType)) {
                             FreeMeshCpuData(&candidate);
                             return false;
                         }
@@ -226,7 +290,7 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
                     
                     // check bottom face
                     if((y-1) < 0 || chunk->blocks[x][y-1][z] == 0) {
-                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BOTTOM, (Color){ 45, 90, 35, 255 })) {
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BOTTOM, blockType)) {
                             FreeMeshCpuData(&candidate);
                             return false;
                         }
@@ -236,20 +300,20 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
                     if((x-1) < 0) {
                         Chunk *nearbyChunk = FindChunkIndex(world, chunkX - 1, chunkZ, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                         else if(nearbyChunk->blocks[CHUNK_SIZE - 1][y][z] == 0) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                     }
                     else if(chunk->blocks[x-1][y][z] == 0) {
-                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, (Color){ 120, 180, 90, 255 })) {
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_LEFT, blockType)) {
                             FreeMeshCpuData(&candidate);
                             return false;
                         }
@@ -259,20 +323,20 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
                     if((x+1) >= CHUNK_SIZE) {
                         Chunk *nearbyChunk = FindChunkIndex(world, chunkX + 1, chunkZ, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                         else if(nearbyChunk->blocks[0][y][z] == 0) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                     }
                     else if(chunk->blocks[x+1][y][z] == 0) {
-                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, (Color){ 100, 160, 75, 255 })) {
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_RIGHT, blockType)) {
                             FreeMeshCpuData(&candidate);
                             return false;
                         }
@@ -282,20 +346,20 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
                     if((z-1) < 0) {
                         Chunk *nearbyChunk = FindChunkIndex(world, chunkX, chunkZ - 1, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                         else if(nearbyChunk->blocks[x][y][CHUNK_SIZE - 1] == 0) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                     }
                     else if(chunk->blocks[x][y][z-1] == 0) {
-                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, (Color){ 80, 140, 60, 255 })) {
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_FRONT, blockType)) {
                             FreeMeshCpuData(&candidate);
                             return false;
                         }
@@ -305,20 +369,20 @@ bool BuildChunkMesh(World *world, int chunkIndexI, int chunkIndexJ) {
                     if((z+1) >= CHUNK_SIZE) {
                         Chunk *nearbyChunk = FindChunkIndex(world, chunkX, chunkZ + 1, NULL, NULL);
                         if(!nearbyChunk) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                         else if(nearbyChunk->blocks[x][y][0] == 0) {
-                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) {
+                            if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, blockType)) {
                                 FreeMeshCpuData(&candidate);
                                 return false;
                             }
                         }
                     }
                     else if(chunk->blocks[x][y][z+1] == 0) {
-                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, (Color){ 60, 115, 45, 255 })) {
+                        if(!GenerateFace(&candidate, vertexCapacity, x, y, z, FACE_BACK, blockType)) {
                             FreeMeshCpuData(&candidate);
                             return false;
                         }
